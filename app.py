@@ -445,6 +445,77 @@ p { color: var(--muted); line-height: 1.7; }
         mask-image: linear-gradient(90deg, transparent, black);
     }
 }
+
+/* FIX: DARK AI CHAT BOTTOM AREA */
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    background-color: #090908 !important;
+}
+
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div {
+    background-color: #151513 !important;
+    border: 1px solid #59462e !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    background-color: #151513 !important;
+    color: #f5f0e8 !important;
+    -webkit-text-fill-color: #f5f0e8 !important;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #b7b0a5 !important;
+}
+
+[data-testid="stBottom"] p {
+    color: #b7b0a5 !important;
+}
+
+
+/* DARK THEME FOR TABLES, TABS AND FORMS */
+
+[data-testid="stDataFrame"],
+[data-testid="stDataEditor"],
+[data-testid="stTable"] {
+    background: #151513 !important;
+    color: #f5f0e8 !important;
+}
+
+[data-testid="stDataFrame"] *,
+[data-testid="stDataEditor"] * {
+    color: #f5f0e8 !important;
+}
+
+[data-testid="stForm"] {
+    background: #151513 !important;
+    border: 1px solid #403322 !important;
+    padding: 20px !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stTabs"] [role="tablist"] {
+    background: #151513 !important;
+}
+
+[data-testid="stTabs"] button {
+    color: #e0b765 !important;
+}
+
+[data-testid="stMetric"] {
+    background: #151513 !important;
+    border: 1px solid #403322 !important;
+    padding: 15px !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stMetric"] label,
+[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    color: #f5f0e8 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
