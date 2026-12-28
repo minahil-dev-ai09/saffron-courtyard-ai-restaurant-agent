@@ -193,6 +193,7 @@ class Reservation(Base):
         DateTime(timezone=True), nullable=False
     )
     guest_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    table_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String, nullable=False, server_default=text("'pending'")
     )
@@ -205,6 +206,7 @@ class Reservation(Base):
     )
 
     customer: Mapped["Customer"] = relationship(back_populates="reservations")
+  
 
 
 class Complaint(Base):

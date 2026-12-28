@@ -1,16 +1,18 @@
-
+﻿
 import asyncio
 import html
 
 import streamlit as st
 from sqlalchemy import select, or_
+from sqlalchemy.orm import selectinload
 
 from src.database import create_database_manager
-from src.models import MenuItem
+from src.models import MenuItem, Customer, Complaint, Order, Reservation
 
 from src.agent import create_agent
 from src.dependencies import create_dependencies
 from src.settings import get_settings
+from src.restaurant_tools import _create_reservation, _create_order
 
 
 # ============================================================
@@ -19,7 +21,7 @@ from src.settings import get_settings
 
 st.set_page_config(
     page_title="Saffron Courtyard | Karachi",
-    page_icon="✦",
+    page_icon="âœ¦",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -364,6 +366,33 @@ p { color: var(--muted); line-height: 1.7; }
     color: #100d08 !important;
 }
 
+
+/* FORCE DARK FORM CONTROLS */
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input,
+.stDateInput input,
+.stTimeInput input,
+[data-baseweb="input"],
+[data-baseweb="textarea"],
+[data-baseweb="select"],
+[data-baseweb="base-input"],
+[data-testid="stDateInputField"],
+[data-testid="stTimeInputField"] {
+    background-color: #151513 !important;
+    color: #F5F0E6 !important;
+    -webkit-text-fill-color: #F5F0E6 !important;
+    border-color: #A88B55 !important;
+}
+
+[data-baseweb="input"] *,
+[data-baseweb="textarea"] *,
+[data-baseweb="select"] *,
+.stNumberInput button {
+    background-color: #151513 !important;
+    color: #F5F0E6 !important;
+    fill: #F5F0E6 !important;
+}
 /* Menu filters */
 
 .stTextInput input,
@@ -371,6 +400,25 @@ p { color: var(--muted); line-height: 1.7; }
     background: #151513 !important;
     color: var(--ivory) !important;
     border-color: #59462e !important;
+}
+
+.stTextArea textarea,
+.stNumberInput input,
+.stDateInput input,
+.stTimeInput input {
+    background: #151513 !important;
+    color: #F5F0E6 !important;
+    border: 1px solid #59462e !important;
+}
+
+.stTextInput input,
+.stTextArea textarea {
+    color: #F5F0E6 !important;
+}
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background: #151513 !important;
+    color: #F5F0E6 !important;
 }
 
 .stCheckbox label {
@@ -408,14 +456,14 @@ def navigate(page):
     st.session_state.page = page
 
 
-logo, home, menu, about, reservations, ai, contact = st.columns(
-    [2.5, .7, .7, .7, 1.25, 1.15, .8]
+logo, home, menu, about, reservations, ai, contact, admin = st.columns(
+    [2.5, .7, .7, .7, 1.25, 1.15, .8, .7]
 )
 
 with logo:
     st.markdown("""
-    <div class="brand-name">✦ SAFFRON<br>COURTYARD</div>
-    <div class="brand-sub">AUTHENTIC · FLAVOURFUL · MEMORABLE</div>
+    <div class="brand-name">âœ¦ SAFFRON<br>COURTYARD</div>
+    <div class="brand-sub">AUTHENTIC Â· FLAVOURFUL Â· MEMORABLE</div>
     """, unsafe_allow_html=True)
 
 nav_items = [
@@ -425,6 +473,7 @@ nav_items = [
     (reservations, "RESERVATIONS", "Reservations"),
     (ai, "AI ASSISTANT", "AI Assistant"),
     (contact, "CONTACT", "Contact"),
+    (admin, "ADMIN", "Admin"),
 ]
 
 for col, label, page in nav_items:
@@ -467,7 +516,7 @@ if st.session_state.page == "Home":
     cta1, cta2, spacer = st.columns([1.1, 1, 4])
 
     with cta1:
-        if st.button("EXPLORE MENU  →", key="hero_menu", use_container_width=True):
+        if st.button("EXPLORE MENU  â†’", key="hero_menu", use_container_width=True):
             st.session_state.page = "Menu"
             st.rerun()
 
@@ -526,7 +575,7 @@ if st.session_state.page == "Home":
             """, unsafe_allow_html=True)
 
             if st.button(
-                "VIEW MENU  →",
+                "VIEW MENU  â†’",
                 key=f"signature_menu_{index}",
                 use_container_width=True,
             ):
@@ -559,7 +608,7 @@ if st.session_state.page == "Home":
         </p>
         """, unsafe_allow_html=True)
 
-        if st.button("DISCOVER OUR STORY  →", key="story_link"):
+        if st.button("DISCOVER OUR STORY  â†’", key="story_link"):
             st.session_state.page = "About"
             st.rerun()
 
@@ -577,13 +626,13 @@ if st.session_state.page == "Home":
     info = [
         (
             "OPENING HOURS",
-            "Saturday – Thursday: 12 PM – 11 PM<br>"
-            "Friday: 2 PM – 11 PM<br>"
+            "Saturday â€“ Thursday: 12 PM â€“ 11 PM<br>"
+            "Friday: 2 PM â€“ 11 PM<br>"
             "Last delivery: 10:15 PM"
         ),
         (
             "DELIVERY AREAS",
-            "Clifton · DHA · Saddar · PECHS<br>"
+            "Clifton Â· DHA Â· Saddar Â· PECHS<br>"
             "Minimum order: Rs. 800"
         ),
         (
@@ -613,19 +662,19 @@ if st.session_state.page == "Home":
 
     with footer_left:
         st.markdown(
-            '<div class="footer-brand">✦ SAFFRON COURTYARD</div>',
+            '<div class="footer-brand">âœ¦ SAFFRON COURTYARD</div>',
             unsafe_allow_html=True
         )
 
     with footer_mid:
         st.markdown(
-            '<p style="font-size:11px;text-align:center;">© 2026 Saffron Courtyard. All rights reserved.</p>',
+            '<p style="font-size:11px;text-align:center;">Â© 2026 Saffron Courtyard. All rights reserved.</p>',
             unsafe_allow_html=True
         )
 
     with footer_right:
         st.markdown(
-            '<p style="font-size:11px;text-align:right;">KARACHI · PAKISTAN</p>',
+            '<p style="font-size:11px;text-align:right;">KARACHI Â· PAKISTAN</p>',
             unsafe_allow_html=True
         )
 
@@ -635,6 +684,11 @@ if st.session_state.page == "Home":
 # ============================================================
 
 elif st.session_state.page == "Menu":
+
+    if st.button("ORDER FOOD", type="primary"):
+        st.session_state.page = "Order"
+        st.rerun()
+
 
     st.markdown(
         '<div class="gold-label">DISCOVER OUR FLAVOURS</div>',
@@ -743,13 +797,13 @@ elif st.session_state.page == "Menu":
                                 status = (
                                     '<div style="color:#9cc69a;'
                                     'font-size:10px;margin-top:10px;">'
-                                    '● AVAILABLE</div>'
+                                    'â— AVAILABLE</div>'
                                 )
                             else:
                                 status = (
                                     '<div style="color:#d58b79;'
                                     'font-size:10px;margin-top:10px;">'
-                                    '● CURRENTLY UNAVAILABLE</div>'
+                                    'â— CURRENTLY UNAVAILABLE</div>'
                                 )
 
                             # st.html renders HTML as HTML, not code.
@@ -835,19 +889,180 @@ elif st.session_state.page == "About":
 # OTHER PAGES - TO BE BUILT NEXT
 # ============================================================
 
+elif st.session_state.page == "Order":
+    st.markdown('<div class="gold-label">FRESH FROM OUR KITCHEN</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Place Your Order</div>', unsafe_allow_html=True)
+    st.write("Choose your favourite dishes and review your order.")
+
+    menu_items = get_menu_items()
+    available_items = [item for item in menu_items if item.is_available]
+
+    if not available_items:
+        st.warning("The menu is currently unavailable.")
+    else:
+        quantities = {}
+
+        st.subheader("1. Select Your Dishes")
+        for item in available_items:
+            col1, col2 = st.columns([3, 1])
+            with col1:
+                st.write(f"**{item.name}**")
+                st.caption(f"Rs. {item.price} | {item.category}")
+            with col2:
+                quantities[item.item_code] = st.number_input(
+                    "Quantity",
+                    min_value=0,
+                    max_value=20,
+                    value=0,
+                    key=f"order_qty_{item.item_code}"
+                )
+
+        selected_items = [
+            {"item_code": code, "quantity": int(qty)}
+            for code, qty in quantities.items() if qty > 0
+        ]
+
+        item_lookup = {item.item_code: item for item in available_items}
+        total = sum(
+            float(item_lookup[x["item_code"]].price) * x["quantity"]
+            for x in selected_items
+        )
+
+        st.divider()
+        st.subheader("2. Your Order Summary")
+
+        if selected_items:
+            for entry in selected_items:
+                item = item_lookup[entry["item_code"]]
+                line_total = float(item.price) * entry["quantity"]
+                st.write(f"{item.name} ? {entry['quantity']} ? Rs. {line_total:,.2f}")
+        else:
+            st.caption("Your cart is empty. Select dishes above.")
+
+        st.markdown(f"### Total: Rs. {total:,.2f}")
+        st.caption("Delivery charges, if applicable, are not included.")
+
+        st.divider()
+        st.subheader("3. Checkout")
+
+        customer_name = st.text_input("Full Name")
+        phone = st.text_input("Phone Number")
+        order_type = st.radio(
+            "Order Type",
+            ["pickup", "dine_in", "delivery"],
+            format_func=lambda x: {
+                "pickup": "Pickup",
+                "dine_in": "Dine In",
+                "delivery": "Delivery"
+            }[x],
+            horizontal=True
+        )
+
+        delivery_address = ""
+        if order_type == "delivery":
+            delivery_address = st.text_area("Delivery Address")
+
+        notes = st.text_area("Special Requests (Optional)")
+        customer_confirmed = st.checkbox(
+            "I confirm that my order and details are correct."
+        )
+
+        if st.button("PLACE ORDER", type="primary", use_container_width=True):
+            if not customer_name.strip() or not phone.strip():
+                st.error("Please enter your name and phone number.")
+            elif not selected_items:
+                st.error("Please select at least one dish.")
+            elif order_type == "delivery" and not delivery_address.strip():
+                st.error("Please enter your delivery address.")
+            elif not customer_confirmed:
+                st.warning("Please confirm your order.")
+            else:
+                async def save_order():
+                    db = create_database_manager()
+                    try:
+                        return await _create_order(
+                            db,
+                            customer_name.strip(),
+                            phone.strip(),
+                            order_type,
+                            selected_items,
+                            delivery_address.strip(),
+                            notes.strip(),
+                            True,
+                        )
+                    finally:
+                        await db.close()
+
+                try:
+                    result = asyncio.run(save_order())
+                    if "ORDER SUCCESSFULLY PLACED" in result:
+                        st.success(result)
+                    else:
+                        st.error(result)
+                except Exception as e:
+                    st.error(f"Order failed: {e}")
+
+    if st.button("BACK TO MENU"):
+        st.session_state.page = "Menu"
+        st.rerun()
+
 elif st.session_state.page == "Reservations":
+    st.markdown('<div class="gold-label">PLAN YOUR VISIT</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Table Reservations</div>', unsafe_allow_html=True)
 
-    st.markdown(
-        '<div class="gold-label">PLAN YOUR VISIT</div>',
-        unsafe_allow_html=True
-    )
-    st.markdown(
-        '<div class="section-title">Table Reservations</div>',
-        unsafe_allow_html=True
-    )
+    st.write("Reserve your table at Saffron Courtyard.")
 
-    st.info("Online reservations will be connected to PostgreSQL in the next stage.")
+    with st.form("reservation_form"):
+        customer_name = st.text_input("Full Name")
+        phone = st.text_input("Phone Number")
+        email = st.text_input("Email Address")
 
+        reservation_date = st.date_input("Reservation Date")
+        reservation_time = st.time_input("Reservation Time")
+
+        guest_count = st.number_input(
+            "Number of Guests",
+            min_value=1,
+            max_value=10,
+            value=2
+        )
+
+        special_requests = st.text_area("Special Requests (Optional)")
+
+        customer_confirmed = st.checkbox(
+            "I confirm that these reservation details are correct."
+        )
+
+        submitted = st.form_submit_button("Confirm Reservation")
+
+    if submitted:
+        if not customer_name.strip() or not phone.strip() or not email.strip():
+            st.error("Please fill in your name, phone number and email.")
+        elif not customer_confirmed:
+            st.warning("Please confirm your reservation details.")
+        else:
+            async def save_booking():
+                db = create_database_manager()
+                try:
+                    return await _create_reservation(
+                        db,
+                        customer_name.strip(),
+                        phone.strip(),
+                        email.strip(),
+                        reservation_date.strftime("%Y-%m-%d"),
+                        reservation_time.strftime("%H:%M"),
+                        int(guest_count),
+                        special_requests.strip(),
+                        True,
+                    )
+                finally:
+                    await db.close()
+
+            try:
+                result = asyncio.run(save_booking())
+                st.success(result)
+            except Exception as e:
+                st.error(f"Reservation failed: {e}")
     st.markdown("""
     **Reservation information**
 
@@ -954,12 +1169,187 @@ elif st.session_state.page == "AI Assistant":
                     )
 
 
-elif st.session_state.page == "Contact":
 
-    st.markdown(
-        '<div class="gold-label">GET IN TOUCH</div>',
-        unsafe_allow_html=True
-    )
+
+elif st.session_state.page == "Admin":
+
+    st.markdown('<div class="gold-label">RESTAURANT MANAGEMENT</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Admin Dashboard</div>', unsafe_allow_html=True)
+    st.write("Live overview of restaurant orders, reservations and customer feedback.")
+
+    async def load_admin_data():
+        db = create_database_manager()
+        try:
+            async with db.session() as session:
+                orders_result = await session.execute(
+                    select(Order)
+                    .options(selectinload(Order.customer), selectinload(Order.items))
+                    .order_by(Order.created_at.desc())
+                )
+                reservations_result = await session.execute(
+                    select(Reservation)
+                    .options(selectinload(Reservation.customer))
+                    .order_by(Reservation.reservation_at.desc())
+                )
+                complaints_result = await session.execute(
+                    select(Complaint)
+                    .options(selectinload(Complaint.customer))
+                    .order_by(Complaint.created_at.desc())
+                )
+
+                return (
+                    orders_result.scalars().all(),
+                    reservations_result.scalars().all(),
+                    complaints_result.scalars().all()
+                )
+        finally:
+            await db.close()
+
+    try:
+        orders, reservations, complaints = asyncio.run(load_admin_data())
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Total Orders", len(orders))
+        c2.metric("Reservations", len(reservations))
+        c3.metric("Complaints", len(complaints))
+
+        st.markdown("---")
+
+        order_tab, reservation_tab, complaint_tab = st.tabs(
+            ["ORDERS", "RESERVATIONS", "COMPLAINTS"]
+        )
+
+        with order_tab:
+            st.subheader("Customer Orders")
+            if orders:
+                order_data = []
+                for order in orders:
+                    order_data.append({
+                        "Order ID": str(order.id)[:8],
+                        "Customer": order.customer.full_name,
+                        "Phone": order.customer.phone,
+                        "Type": order.order_type,
+                        "Items": ", ".join(
+                            f"{item.item_name} x{item.quantity}"
+                            for item in order.items
+                        ),
+                        "Total (Rs.)": float(order.total_amount),
+                        "Status": order.status,
+                        "Date": str(order.created_at)
+                    })
+                st.dataframe(order_data, use_container_width=True, hide_index=True)
+            else:
+                st.info("No orders have been placed yet.")
+
+        with reservation_tab:
+            st.subheader("Table Reservations")
+            if reservations:
+                reservation_data = []
+                for booking in reservations:
+                    reservation_data.append({
+                        "Customer": booking.customer.full_name,
+                        "Phone": booking.customer.phone,
+                        "Date & Time": str(booking.reservation_at),
+                        "Guests": booking.guest_count,
+                        "Table": booking.table_no or "Not assigned",
+                        "Status": booking.status,
+                        "Requests": booking.special_requests or ""
+                    })
+                st.dataframe(reservation_data, use_container_width=True, hide_index=True)
+            else:
+                st.info("No reservations have been made yet.")
+
+        with complaint_tab:
+            st.subheader("Customer Feedback & Complaints")
+            if complaints:
+                complaint_data = []
+                for complaint in complaints:
+                    complaint_data.append({
+                        "Reference": str(complaint.id)[:8],
+                        "Customer": complaint.customer.full_name if complaint.customer else "Unknown",
+                        "Subject": complaint.subject,
+                        "Description": complaint.description,
+                        "Status": complaint.status,
+                        "Date": str(complaint.created_at)
+                    })
+                st.dataframe(complaint_data, use_container_width=True, hide_index=True)
+            else:
+                st.info("No customer complaints yet.")
+
+        if st.button("REFRESH DASHBOARD"):
+            st.rerun()
+
+    except Exception as e:
+        st.error(f"Unable to load dashboard data: {e}")
+
+elif st.session_state.page == "Contact":
+    st.markdown('<div class="gold-label">WE VALUE YOUR EXPERIENCE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Feedback & Complaints</div>', unsafe_allow_html=True)
+    st.write("Tell us about your experience. Our team values your feedback.")
+
+    with st.form("complaint_form"):
+        customer_name = st.text_input("Full Name")
+        phone = st.text_input("Phone Number")
+        order_id = st.text_input("Order ID")
+        subject = st.selectbox(
+            "Feedback Type",
+            ["Food Quality", "Service", "Order Issue", "Reservation Issue", "Other Feedback"]
+        )
+        description = st.text_area("Describe Your Experience")
+        submitted = st.form_submit_button("SUBMIT FEEDBACK")
+
+    if submitted:
+        if not all([customer_name.strip(), phone.strip(), order_id.strip(), description.strip()]):
+            st.error("Please complete all required fields.")
+        else:
+            async def save_complaint():
+                from uuid import UUID
+
+                db = create_database_manager()
+                try:
+                    async with db.session() as session:
+                        try:
+                            parsed_order_id = UUID(order_id.strip())
+                        except ValueError:
+                            return None
+
+                        result = await session.execute(
+                            select(Order)
+                            .join(Customer, Order.customer_id == Customer.id)
+                            .where(
+                                Order.id == parsed_order_id,
+                                Customer.phone == phone.strip()
+                            )
+                        )
+                        order = result.scalar_one_or_none()
+
+                        if order is None:
+                            return None
+
+                        complaint = Complaint(
+                            customer_id=order.customer_id,
+                            order_id=order.id,
+                            subject=subject,
+                            description=description.strip(),
+                            status="open"
+                        )
+                        session.add(complaint)
+                        await session.commit()
+                        return complaint.id
+                finally:
+                    await db.close()
+
+            try:
+                complaint_id = asyncio.run(save_complaint())
+
+                if complaint_id is None:
+                    st.error("Invalid Order ID or phone number. Please check your details.")
+                else:
+                    st.success("Your complaint has been submitted successfully.")
+                    st.write(f"Reference ID: {complaint_id}")
+
+            except Exception as e:
+                st.error(f"Submission failed: {e}")
     st.markdown(
         '<div class="section-title">Contact Saffron Courtyard</div>',
         unsafe_allow_html=True
@@ -972,9 +1362,9 @@ elif st.session_state.page == "Contact":
 
     **Opening hours**
 
-    Saturday – Thursday: 12:00 PM – 11:00 PM
+    Saturday â€“ Thursday: 12:00 PM â€“ 11:00 PM
 
-    Friday: 2:00 PM – 11:00 PM
+    Friday: 2:00 PM â€“ 11:00 PM
 
     **Delivery areas**
 
@@ -1000,6 +1390,10 @@ elif st.session_state.page == "Contact":
 if st.session_state.page != "Home":
     st.markdown('<hr class="section-rule">', unsafe_allow_html=True)
 
-    if st.button("← BACK TO HOME", key="back_home"):
+    if st.button("â† BACK TO HOME", key="back_home"):
         st.session_state.page = "Home"
         st.rerun()
+
+
+
+

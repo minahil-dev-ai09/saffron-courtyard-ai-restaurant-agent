@@ -10,7 +10,7 @@ from src.prompts import MAIN_SYSTEM_PROMPT
 from src.providers import get_llm_model
 from src.settings import Settings
 from src.tools import SearchType, format_results_for_llm, search_documents
-from src.restaurant_tools import search_menu, create_order
+from src.restaurant_tools import search_menu, create_order, create_reservation
 
 
 def create_agent(settings: Settings) -> Agent[AgentDependencies, str]:
@@ -30,6 +30,7 @@ def create_agent(settings: Settings) -> Agent[AgentDependencies, str]:
     agent.tool(search_knowledge_base)
     agent.tool(search_menu)
     agent.tool(create_order)
+    agent.tool(create_reservation)
 
     return agent
 
