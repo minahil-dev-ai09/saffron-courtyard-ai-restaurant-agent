@@ -87,7 +87,17 @@ async def search_menu(
     return "\n".join(lines)
 
 
-async def _create_order(db, customer_name: str, phone: str, order_type: str, items: list[dict], delivery_address: str='', notes: str='', customer_confirmed: bool=False) -> str:
+async def _create_order(
+    db,
+    customer_name: str,
+    phone: str,
+    order_type: str,
+    items: list[dict],
+    delivery_address: str = '',
+    notes: str = '',
+    customer_confirmed: bool = False,
+    email: str = '',
+) -> str:
     """Create an order only after explicit customer confirmation.
 
     Each item must contain:
@@ -111,9 +121,15 @@ async def _create_order(db, customer_name: str, phone: str, order_type: str, ite
             customer_result = await session.execute(select(Customer).where(Customer.phone == phone.strip()))
             customer = customer_result.scalar_one_or_none()
             if customer is None:
-                customer = Customer(full_name=customer_name.strip(), phone=phone.strip())
+                customer = Customer(
+                    full_name=customer_name.strip(),
+                    phone=phone.strip(),
+                    email=email.strip() or None,
+                )
                 session.add(customer)
                 await session.flush()
+            elif email.strip():
+                customer.email = email.strip()
             for entry in items:
                 if not isinstance(entry, dict):
                     return 'Invalid order item format.'
@@ -153,6 +169,7 @@ async def create_order(
     delivery_address: str = "",
     notes: str = "",
     customer_confirmed: bool = False,
+    email: str = "",
 ) -> str:
     """AI tool wrapper for creating an order."""
     return await _create_order(
@@ -164,16 +181,17 @@ async def create_order(
         delivery_address,
         notes,
         customer_confirmed,
+        email,
     )
 
 async def _create_reservation(
     db,
     customer_name: str,
     phone: str,
-    email: str,
     reservation_date: str,
     reservation_time: str,
     guest_count: int,
+    email: str = "",
     special_requests: str = "",
     customer_confirmed: bool = False,
 ) -> str:
@@ -192,9 +210,9 @@ async def _create_reservation(
     if not customer_name.strip() or not phone.strip():
         return "Customer name and phone number are required."
 
-    email = email.strip().lower()
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return "Please provide a valid email address."
+    email = (email or "").strip().lower()
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return "Please provide a valid email address." 
 
     if not 1 <= guest_count <= 30:
         return "Reservations are accepted for 1 to 30 guests."
@@ -277,36 +295,32 @@ async def _create_reservation(
     async with db.session() as session:
         try:
             customer_result = await session.execute(
-                select(Customer).where(
-                    or_(
-                        Customer.phone == phone.strip(),
-                        Customer.email == email,
-                    )
-                )
+                select(Customer).where(Customer.phone == phone.strip())
             )
             customer = customer_result.scalar_one_or_none()
+
+            if email:
+                email_result = await session.execute(
+                    select(Customer).where(
+                        Customer.email == email,
+                        Customer.phone != phone.strip(),
+                    )
+                )
+                if email_result.scalar_one_or_none():
+                    return "This email address is already registered with a different phone number."
 
             if customer is None:
                 customer = Customer(
                     full_name=customer_name.strip(),
                     phone=phone.strip(),
-                    email=email,
+                    email=email or None,
                 )
                 session.add(customer)
                 await session.flush()
             else:
-                if customer.email and customer.email.lower() != email:
-                    return (
-                        "This phone number is already registered with "
-                        "a different email address."
-                    )
-                if customer.phone != phone.strip():
-                    return (
-                        "This email address is already registered with "
-                        "a different phone number."
-                    )
                 customer.full_name = customer_name.strip()
-                customer.email = email
+                if email:
+                    customer.email = email
 
             # Fetch reservations on the same date that are not cancelled.
             day_start = datetime.combine(
@@ -447,10 +461,10 @@ async def create_reservation(
     ctx: RunContext[AgentDependencies],
     customer_name: str,
     phone: str,
-    email: str,
     reservation_date: str,
     reservation_time: str,
     guest_count: int,
+    email: str = "",
     special_requests: str = "",
     customer_confirmed: bool = False,
 ) -> str:
@@ -459,10 +473,10 @@ async def create_reservation(
         ctx.deps.db,
         customer_name,
         phone,
-        email,
         reservation_date,
         reservation_time,
         guest_count,
+        email,
         special_requests,
         customer_confirmed,
     )

@@ -83,7 +83,7 @@ When a customer wants to place an order:
 3. Use `search_menu` to verify each requested item.
 4. Only offer items that are currently available.
 5. Use the actual item codes returned by the database.
-6. Collect the customer's full name and phone number.
+6. Collect the customer's full name and phone number. Offer email as optional; never force the customer to provide it.
 7. For delivery, collect the delivery address.
 8. Calculate the subtotal using the database prices.
 9. Show the customer a complete order summary containing:
@@ -116,14 +116,14 @@ IMPORTANT ORDERING RULES:
 When a customer wants to reserve a table:
 
 1. Ask for their full name.
-2. Collect their phone number and email address.
+2. Collect their phone number. Offer email as optional; never force the customer to provide it.
 3. Ask for the reservation date and time.
 4. Ask how many guests will attend.
 5. Ask whether they have any special requests.
 6. Check the reservation policies using `search_knowledge_base` if needed.
 7. Present a summary containing:
    - Customer name.
-   - Phone number and email.
+   - Phone number and email, if provided.
    - Reservation date and time.
    - Number of guests.
    - Special requests, if any.

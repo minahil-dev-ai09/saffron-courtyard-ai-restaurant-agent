@@ -149,6 +149,18 @@ Menu records include item codes, names, categories, prices, allergens and availa
 
 The database provides structured storage, while Pinecone handles document-based retrieval.
 
+### Customer Information & Data Validation
+
+For both order placement and reservation booking, the application follows these customer information rules:
+
+- **Customer name:** Required.
+- **Phone number:** Required and used as the primary customer identifier.
+- **Email address:** Optional. Customers can place orders and make reservations without providing an email address.
+- **Email validation:** If an email address is provided, the application checks that it has a valid email format.
+- **Customer privacy:** Customer contact information and records must not be disclosed to other customers. Customer information is handled through the appropriate application workflows.
+
+This approach keeps the ordering and reservation process convenient while maintaining basic input validation and customer privacy.
+
 ---
 
 ## Local Setup and Installation
@@ -332,6 +344,6 @@ The demonstration will include:
 
 This project demonstrates how an AI agent can be integrated with both a vector database and a relational database to provide a more useful restaurant customer-service experience.
 
-It is designed as a university assignment and as a foundation for a future restaurant automation product.
+It is designed as an assignment and as a foundation for a future restaurant automation product.
 
 **Developed for Saffron Courtyard — Clifton, Karachi.**
