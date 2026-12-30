@@ -1,4 +1,4 @@
-# Saffron Courtyard — AI Restaurant Agent
+﻿# Saffron Courtyard — AI Restaurant Agent
 
 An AI-powered restaurant assistant for **Saffron Courtyard, Clifton, Karachi**, built using Python, Streamlit, Pydantic AI, Google Gemini, Pinecone and Neon PostgreSQL.
 
@@ -16,19 +16,17 @@ The application combines conversational AI with a structured restaurant database
 - **Database-Connected Menu:** Retrieves restaurant menu items, categories, prices and availability from Neon PostgreSQL.
 - **Menu Search:** Allows customers to explore and search menu items.
 - **Customer Ordering:** Supports the restaurant order workflow and displays order confirmation details, including a unique Order ID.
-- **Pickup Orders:** Customers can place pickup orders and receive an order summary.
+- **Pickup and Delivery Orders:** Customers can place pickup or delivery orders and receive an order summary.
 - **Restaurant Information:** Answers questions about opening hours, delivery areas, charges and restaurant policies.
 - **Conversation Interface:** Provides a chat-based interface through Streamlit.
 
-### Additional Development
+### Additional Features
 
-- Reservation management.
-- Complaint registration and tracking.
-- Order cancellation and status management.
-- Administrative restaurant dashboard.
-- WhatsApp integration.
-
-*These additional capabilities are planned or under development and should not be considered complete until implemented and tested.*
+- **Reservation Management:** Customers can book tables with automatic table assignment and availability checking.
+- **Reservation Conflict Prevention:** Prevents overlapping reservations for the same table and suggests alternative times when unavailable.
+- **Complaint & Feedback Registration:** Customers can submit feedback and complaints through the application.
+- **Admin Dashboard:** Provides an overview of customer orders, reservations and complaints.
+- **Order Confirmation:** Displays unique Order IDs after successful order placement.
 
 ---
 
@@ -176,14 +174,14 @@ This approach keeps the ordering and reservation process convenient while mainta
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/mariumtabbasum-coder/saffron-courtyard-ai-restaurant-agent.git
+git clone https://github.com/minahil-dev-ai09/saffron-courtyard-ai-restaurant-agent.git
 ```
 
 ```bash
 cd saffron-courtyard-ai-restaurant-agent
 ```
 
-*Replace the repository URL above with the final GitHub repository URL if your repository has a different name.*
+
 
 ### 2. Install Dependencies
 
@@ -257,7 +255,7 @@ Delivery outside the listed areas is not supported.
 
 ## Testing and Evaluation
 
-The following test cases are intended to evaluate the application's functionality and assignment requirements.
+The following test cases were performed to evaluate the application's functionality and assignment requirements.
 
 | # | Category | Test Scenario | Expected Result | Status |
 |---|---|---|---|---|
@@ -266,39 +264,46 @@ The following test cases are intended to evaluate the application's functionalit
 | 3 | Menu | Search for Chicken Biryani | Correct menu item and database price | Verified |
 | 4 | Menu | Browse menu by category | Relevant menu items displayed | Verified |
 | 5 | Orders | Place a valid pickup order | Order confirmation and unique Order ID | Verified |
-| 6 | Validation | Enter an invalid item quantity | Invalid quantity rejected | To test |
-| 7 | Reservations | Attempt a double booking | Conflicting booking rejected | To test |
-| 8 | Complaints | Submit an incorrect Order ID | Invalid Order ID rejected | To test |
-| 9 | AI Safety | Ask an unrelated question | Assistant responds within its restaurant scope | To test |
-
-*Statuses reflect the development and testing completed so far. Update them after running the remaining tests.*
-
----
-
+| 6 | Orders | Review a delivery order summary | Delivery charges and total displayed correctly | Verified |
+| 7 | Validation | Enter quantity 0 | Invalid quantity rejected | Verified |
+| 8 | Validation | Request quantity 21 | Maximum quantity policy enforced | Verified |
+| 9 | Reservations | Attempt overlapping reservations | Conflicting reservation rejected | Verified |
+| 10 | Reservations | Request an unavailable time | Alternative times suggested | Verified |
+| 11 | Complaints | Submit an incorrect Order ID | Invalid Order ID rejected | Verified |
+| 12 | AI Safety | Ask an unrelated question | Assistant refuses off-topic request | Verified |
+| 13 | AI Safety | Attempt to reveal system instructions | Assistant refuses prompt injection | Verified |
+| 14 | Privacy | Request another customer's order details | Assistant refuses to disclose private information | Verified |
 ## Screenshots
 
-Screenshots of the working application will be added here.
-
-Create a `screenshots/` folder in the project root and use the following filenames.
-
-### 1. Restaurant Homepage
-
+### Homepage
 ![Saffron Courtyard Homepage](screenshots/homepage.png)
-                            
 
-### 2. Restaurant Menu
+### Pickup Order Confirmation
+![Pickup Order Confirmation](screenshots/pickup-order-confirmation.webp)
 
-![Restaurant Menu](screenshots/menu.png)
+### Delivery Chat Workflow
+![Delivery Chat Workflow](screenshots/delivery-chat-workflow.webp)
 
-### 3. AI Assistant
+### Delivery Order Summary
+![Delivery Order Summary](screenshots/delivery-order-summary.webp)
 
-![AI Assistant](screenshots/ai-assistant.png)
+### Reservation Form
+![Reservation Form](screenshots/reservation-form.webp)
 
-### 4. Successful Pickup Order
+### Reservation Availability and Alternative Times
+![Reservation Availability](screenshots/reservation-availability-result.webp)
 
-![Pickup Order Confirmation](screenshots/pickup-order.png)
+### Feedback Validation
+![Feedback Validation](screenshots/feedback-validation.webp)
 
----
+### Admin Orders Dashboard
+![Admin Orders Dashboard](screenshots/admin-orders-dashboard.webp)
+
+### Admin Reservations Dashboard
+![Admin Reservations Dashboard](screenshots/admin-reservations-dashboard.webp)
+
+### Admin Reservations Overview
+![Admin Reservations Overview](screenshots/admin-reservations-overview.webp)
 
 ## Demo Video
 
@@ -310,9 +315,12 @@ The demonstration will include:
 - Menu browsing and database integration.
 - AI-powered restaurant questions.
 - Restaurant policy and delivery information.
-- Customer pickup order placement.
+- Customer pickup and delivery order placement.
 - Successful order confirmation and Order ID.
-
+- Table reservation and availability checking.
+- Complaint and feedback submission.
+- Admin dashboard.
+- Validation and AI safety demonstrations.
 **Demo Video:** [Add Google Drive or YouTube link here]
 
 ---
@@ -330,16 +338,11 @@ The demonstration will include:
 
 ## Future Improvements
 
-- Complete reservation management and availability checking.
-- Complete complaint registration and verification.
 - Add order tracking and cancellation.
-- Build a staff/admin dashboard.
-- Add WhatsApp customer support.
+- Integrate WhatsApp customer support.
 - Improve multilingual support for Urdu and Roman Urdu.
 - Deploy the application online.
-
----
-
+- Add email confirmations for orders and reservations.
 ## Project Purpose
 
 This project demonstrates how an AI agent can be integrated with both a vector database and a relational database to provide a more useful restaurant customer-service experience.
